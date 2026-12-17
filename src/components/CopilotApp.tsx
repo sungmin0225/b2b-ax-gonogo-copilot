@@ -2,9 +2,10 @@
 
 /**
  * 이 파일이 하는 일
- * 4단계 화면의 상태를 들고 있는 클라이언트 컴포넌트입니다. 좌측 입력과 추출, 중앙 판정 리포트,
- * 우측 리스크와 제안, 접이식 연간 시뮬레이터를 한 화면에 배치하고, 필드 수정이나 후보 토글이
- * 생기면 엔진을 다시 실행해 결과를 갱신합니다. 복사는 클립보드에 넣고 화면 아래에 알립니다.
+ * 화면 모드(의사결정 요약 / 실무 디테일)와 4단계 화면의 상태를 들고 있는 클라이언트 컴포넌트입니다.
+ * 요약 모드에서는 판정과 4대 지표만 보여주고, 디테일 모드에서는 좌측 입력과 추출, 중앙 판정 리포트,
+ * 우측 리스크와 제안, 접이식 연간 시뮬레이터를 배치합니다. 필드 수정이나 후보 토글이 생기면
+ * 엔진을 다시 실행해 결과를 갱신하고, 복사는 클립보드에 넣고 화면 아래에 알립니다.
  * 필요한 환경변수: 없음
  */
 
@@ -30,7 +31,17 @@ import { DiscoveryList } from "@/components/DiscoveryList";
 import { ProposalEditor } from "@/components/ProposalEditor";
 import { PromptButtons } from "@/components/PromptButtons";
 import { SimulatorPanel } from "@/components/SimulatorPanel";
-import { STATUS_KO, pct } from "@/lib/format";
+import { SummaryEmptyState, SummaryView } from "@/components/SummaryView";
+import { CONFIRMED_REVENUE, REVENUE_TARGET } from "@/lib/data/company";
+import {
+  DEFAULT_VIEW,
+  VIEW_HINT,
+  VIEW_LABEL,
+  goalContribution,
+  nextView,
+  type ViewMode,
+} from "@/lib/engine/summary";
+import { STATUS_KO, VERDICT_KO } from "@/lib/format";
 
 function Panel({
   step,
@@ -81,6 +92,7 @@ export function CopilotApp() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [decisions, setDecisions] = useState<Record<string, UserDecision>>({});
   const [panelOpen, setPanelOpen] = useState(false);
+  const [view, setView] = useState<ViewMode>(DEFAULT_VIEW);
   const [toast, setToast] = useState<string | null>(null);
   const [included, setIncluded] = useState<Record<string, boolean>>({});
   const [probabilityDefaults, setProbabilityDefaults] = useState(PROBABILITY_DEFAULTS);
@@ -162,6 +174,7 @@ export function CopilotApp() {
 
   const reset = () => {
     setStep(1);
+    setView(DEFAULT_VIEW);
     setRfpId(null);
     setCurrentRfp(null);
     setRawText("");
@@ -207,41 +220,143 @@ export function CopilotApp() {
   const leftVisible = step === 1;
   const centerVisible = step === 2;
   const rightVisible = step === 3 || step === 4;
+  const approvedNow = Boolean(rfpId && decisions[rfpId]?.action === "approve");
+
+  const simIfApproved = useMemo(() => {
+    if (!rfpId) return null;
+    const approvedCandidates = candidates.map((candidate) =>
+      candidate.rfpId === rfpId ? { ...candidate, approved: true } : candidate,
+    );
+    return simulate(
+      { candidates: approvedCandidates, probabilityDefaults, decisions },
+      { analyses: allAnalyses, staff, confirmed: confirmedProjects },
+    );
+  }, [rfpId, candidates, probabilityDefaults, decisions, allAnalyses]);
+
+  const goal = useMemo(() => {
+    if (!analysis) return null;
+    return goalContribution({
+      revenueManwon: analysis.cost.margin + analysis.cost.totalCost,
+      approved: approvedNow,
+      weightedBefore: approvedNow || !simIfApproved ? null : simResult.achievement.weighted,
+      weightedAfter: simIfApproved ? simIfApproved.achievement.weighted : simResult.achievement.weighted,
+      targetManwon: REVENUE_TARGET,
+      confirmedManwon: CONFIRMED_REVENUE,
+    });
+  }, [analysis, approvedNow, simIfApproved, simResult]);
+
+  const sampleChips = useMemo(
+    () =>
+      Object.values(allAnalyses)
+        .filter((item) => !item.custom)
+        .sort((a, b) => a.rfpId.localeCompare(b.rfpId))
+        .map((item) => ({ id: item.rfpId, label: item.verdict.label, final: item.scores.final })),
+    [allAnalyses],
+  );
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 pb-24 pt-3">
-      <header className="panel flex flex-wrap items-center gap-3 px-3 py-2">
-        <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[linear-gradient(160deg,#2f7bdc,#1b4f96)] text-[11px] font-black tracking-tight text-[#eaf3ff]">
-            G/N
-          </span>
-          <div>
-            <h1 className="text-[14px] font-bold leading-tight text-[#eef4fc]">B2B AX Go/No-Go 판단 코파일럿</h1>
-            <p className="text-[10.5px] text-[#7f8fa6]">
-              공고 1건을 요건, 점수, 원가, 리스크, 제안 뼈대로 30분 안에 정리합니다
-            </p>
+      <header className="panel px-3 py-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[linear-gradient(160deg,#2f7bdc,#1b4f96)] text-[11px] font-black tracking-tight text-[#eaf3ff]">
+              G/N
+            </span>
+            <div>
+              <h1 className="text-[14px] font-bold leading-tight text-[#eef4fc]">B2B AX Go/No-Go 판단 코파일럿</h1>
+              <p className="text-[10.5px] text-[#7f8fa6]">
+                공고 1건을 요건, 점수, 원가, 리스크, 제안 뼈대로 30분 안에 정리합니다
+              </p>
+            </div>
+          </div>
+          <div className="ml-auto flex items-center gap-1.5">
+            <span className="chip">가상 RFP 6건</span>
+            <button
+              type="button"
+              className="btn !h-7 !text-[11px]"
+              onClick={() => setPanelOpen(true)}
+              aria-expanded={panelOpen}
+              aria-controls="simulator-panel"
+            >
+              연간 시뮬레이터
+            </button>
+            <button type="button" className="btn btn-ghost !h-7 !text-[11px]" onClick={reset}>
+              데모 초기화
+            </button>
           </div>
         </div>
-        <div className="order-3 w-full lg:order-none lg:ml-2 lg:w-auto">
-          <StepHeader step={step} onSelect={setStep} hasAnalysis={Boolean(activeAnalysis)} />
-        </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <span className="chip">가상 RFP 6건</span>
-          <button
-            type="button"
-            className="btn !h-7 !text-[11px]"
-            onClick={() => setPanelOpen(true)}
-            aria-expanded={panelOpen}
-            aria-controls="simulator-panel"
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[rgba(120,145,180,0.16)] pt-2">
+          <div
+            role="tablist"
+            aria-label="분석 보기 모드"
+            className="flex items-center gap-1 rounded-lg bg-[rgba(9,14,22,0.8)] p-0.5 ring-1 ring-[rgba(120,145,180,0.22)]"
           >
-            연간 시뮬레이터
-          </button>
-          <button type="button" className="btn btn-ghost !h-7 !text-[11px]" onClick={reset}>
-            데모 초기화
-          </button>
+            {(["summary", "detail"] as ViewMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={view === mode}
+                data-testid={`view-tab-${mode}`}
+                onClick={() => setView(nextView(view, mode))}
+                className={[
+                  "flex items-center gap-1.5 rounded-md px-2.5 py-[5px] text-[12px] font-bold transition",
+                  view === mode
+                    ? "bg-[rgba(79,156,255,0.24)] text-[#d8ecff] ring-1 ring-[rgba(79,156,255,0.55)]"
+                    : "text-[#8b9bb1] hover:bg-[rgba(45,62,88,0.55)] hover:text-[#d3dfee]",
+                ].join(" ")}
+              >
+                {VIEW_LABEL[mode]}
+                {mode === "summary" ? (
+                  <span className="rounded bg-[rgba(79,156,255,0.16)] px-1 text-[9px] font-bold text-[#8fc0ff]">
+                    기본
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          <p className="hidden text-[10.5px] text-[#7f8fa6] sm:block">{VIEW_HINT[view]}</p>
+          {view === "detail" ? (
+            <div className="order-last w-full lg:order-none lg:ml-2 lg:w-auto">
+              <StepHeader step={step} onSelect={setStep} hasAnalysis={Boolean(activeAnalysis)} />
+            </div>
+          ) : (
+            <span className="order-last w-full text-[10.5px] text-[#71839a] lg:order-none lg:ml-auto lg:w-auto">
+              {activeAnalysis
+                ? `${activeAnalysis.rfpId} · ${VERDICT_KO[activeAnalysis.verdict.label]} ${activeAnalysis.scores.final}점`
+                : "샘플 공고를 고르면 3초 요약이 나옵니다"}
+            </span>
+          )}
         </div>
       </header>
 
+      {view === "summary" ? (
+        activeAnalysis ? (
+          <SummaryView
+            analysis={activeAnalysis}
+            bidRate={bidRate}
+            onBidRate={setBidRate}
+            goal={goal}
+            samples={sampleChips}
+            selectedId={rfpId}
+            onSelectSample={selectSample}
+            onCopy={copy}
+            onShowDetail={() => setView("detail")}
+          />
+        ) : (
+          <SummaryEmptyState
+            samples={sampleCards}
+            selectedId={rfpId}
+            onSelectSample={selectSample}
+            rawText={rawText}
+            kind={kind}
+            onText={setRawText}
+            onKind={setKind}
+            onAnalyze={analyzePasted}
+            onShowDetail={() => setView("detail")}
+          />
+        )
+      ) : (
       <div className="mt-3 grid gap-3 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
         <div className={`min-w-0 ${leftVisible ? "block" : "hidden lg:block"}`}>
           <Panel
@@ -498,6 +613,7 @@ export function CopilotApp() {
           </div>
         </div>
       </div>
+      )}
 
       <SimulatorPanel
         open={panelOpen}
