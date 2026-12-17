@@ -1,0 +1,278 @@
+/*
+ * 이 파일이 하는 일
+ * 앱 전체의 색, 배경, 카드, 배지, 표, 히트맵 모양을 정의합니다. 블랙과 블루 두 축의 다크 테마로,
+ * 판정은 초록(Go), 주황(Conditional), 빨강(No-Go), 회색(보류)으로 구분하고 색만으로 상태를
+ * 구분하지 않도록 항상 텍스트 라벨을 함께 씁니다.
+ * 필요한 환경변수: 없음
+ */
+
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    "Pretendard", "Pretendard Variable", -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono:
+    "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --color-canvas: #070a10;
+  --color-surface: #0e1420;
+  --color-surface-2: #131c2b;
+  --color-line: #223049;
+  --color-ink: #e6ebf3;
+  --color-ink-2: #c3cede;
+  --color-muted: #8b9bb1;
+  --color-accent: #4f9cff;
+  --color-accent-deep: #2563eb;
+  --color-go: #1f9d63;
+  --color-conditional: #c2811a;
+  --color-nogo: #b83a3a;
+  --color-hold: #5b6a80;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--color-ink);
+  background-color: #070a10;
+  background-image:
+    radial-gradient(48% 36% at 8% -6%, rgba(37, 99, 235, 0.24), transparent 70%),
+    radial-gradient(44% 34% at 96% -2%, rgba(79, 156, 255, 0.16), transparent 66%),
+    radial-gradient(60% 46% at 50% 104%, rgba(15, 76, 158, 0.2), transparent 72%),
+    linear-gradient(160deg, #070a10 0%, #0a1018 48%, #070b12 100%);
+  background-attachment: fixed;
+  font-size: 13.5px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: rgba(79, 156, 255, 0.32);
+  color: #e8f2ff;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid rgba(79, 156, 255, 0.8);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3a54 transparent;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  border: 1px solid rgba(120, 145, 180, 0.18);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(19, 28, 43, 0.92) 0%, rgba(12, 18, 28, 0.95) 100%);
+  box-shadow: 0 18px 40px rgba(2, 6, 16, 0.45);
+}
+
+.card-flat {
+  border: 1px solid rgba(120, 145, 180, 0.16);
+  border-radius: 12px;
+  background: rgba(15, 23, 36, 0.7);
+}
+
+.section-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7f8fa6;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(126, 152, 188, 0.26);
+  background: rgba(29, 41, 60, 0.72);
+  color: #dfe8f5;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(45, 62, 88, 0.9);
+  border-color: rgba(140, 170, 210, 0.42);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  border-color: rgba(79, 156, 255, 0.55);
+  background: linear-gradient(180deg, #2f7bdc 0%, #1e5fb8 100%);
+  color: #f3f8ff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #3d8ae8 0%, #2868c4 100%);
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: #a9b8cc;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(45, 62, 88, 0.6);
+  color: #e6eefb;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(126, 152, 188, 0.3);
+  background: rgba(29, 41, 60, 0.7);
+  font-size: 11px;
+  color: #c8d5e6;
+  white-space: nowrap;
+}
+
+.field {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(126, 152, 188, 0.28);
+  background: rgba(9, 14, 22, 0.85);
+  color: #e6eefb;
+  font-size: 12.5px;
+}
+
+.field:focus-visible {
+  border-color: rgba(79, 156, 255, 0.7);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(79, 156, 255, 0.25);
+}
+
+.field-warn {
+  border-color: rgba(214, 158, 46, 0.75);
+  box-shadow: 0 0 0 2px rgba(214, 158, 46, 0.18);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table th {
+  text-align: left;
+  font-weight: 600;
+  color: #93a3b8;
+  font-size: 11px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(120, 145, 180, 0.2);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(120, 145, 180, 0.1);
+  color: #d5dfec;
+  vertical-align: top;
+}
+
+.table tbody tr:hover {
+  background: rgba(45, 62, 88, 0.28);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.badge-go {
+  background: rgba(31, 157, 99, 0.18);
+  border-color: rgba(31, 157, 99, 0.55);
+  color: #6ee7ae;
+}
+
+.badge-conditional {
+  background: rgba(194, 129, 26, 0.18);
+  border-color: rgba(194, 129, 26, 0.55);
+  color: #f3c273;
+}
+
+.badge-nogo {
+  background: rgba(184, 58, 58, 0.2);
+  border-color: rgba(184, 58, 58, 0.6);
+  color: #f79c9c;
+}
+
+.badge-hold {
+  background: rgba(91, 106, 128, 0.25);
+  border-color: rgba(91, 106, 128, 0.6);
+  color: #c0cbda;
+}
+
+.heat-0 {
+  background: rgba(31, 157, 99, 0.08);
+  color: #9fb2c8;
+}
+
+.heat-1 {
+  background: rgba(79, 156, 255, 0.2);
+  color: #dceaff;
+}
+
+.heat-2 {
+  background: rgba(79, 156, 255, 0.42);
+  color: #f2f8ff;
+  font-weight: 700;
+}
+
+.heat-over {
+  background: rgba(184, 58, 58, 0.55);
+  color: #ffe9e9;
+  font-weight: 700;
+}
+
+.heat-blocked {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(91, 106, 128, 0.4) 0px,
+    rgba(91, 106, 128, 0.4) 4px,
+    rgba(20, 26, 38, 0.5) 4px,
+    rgba(20, 26, 38, 0.5) 8px
+  );
+  color: #8fa0b6;
+}
+
+.prose-doc {
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  color: #d7e1ee;
+  font-family: var(--font-sans);
+}
