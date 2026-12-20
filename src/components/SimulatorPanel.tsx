@@ -4,10 +4,12 @@
  * 이 파일이 하는 일
  * 화면 우측의 접이식 연간 시뮬레이터 패널입니다. 확정 매출, 가중 파이프라인, 목표 대비 달성률,
  * 후보 포함 토글, 판정별 수주 확률, 팀원별 월 부하, 조합 추천을 보여줍니다.
- * 승인한 건은 가중에서 빠져 확정 매출로 이동합니다.
+ * 승인한 건은 가중에서 빠져 확정 매출로 이동하며, 후보 포함을 해제하면 확정 매출과 부하 계산에서도 빠집니다.
+ * 열리면 불투명 패널과 반투명 백드롭을 겹치고, 바깥 클릭이나 Esc로 닫습니다.
  * 필요한 환경변수: 없음
  */
 
+import { useEffect } from "react";
 import type { SimulationCandidate, SimulationResult } from "@/lib/types";
 import { LoadHeatmap } from "@/components/LoadHeatmap";
 import { pct } from "@/lib/format";
@@ -29,19 +31,43 @@ export function SimulatorPanel({
   defaults: { GO: number; CONDITIONAL: number; NO_GO: number };
   onDefaultsChange: (next: { GO: number; CONDITIONAL: number; NO_GO: number }) => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onToggle();
+    };
+    window.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, onToggle]);
+
   return (
     <>
+      {open ? (
+        <div
+          className="fixed inset-0 z-30 bg-black/50"
+          aria-hidden="true"
+          onClick={onToggle}
+        />
+      ) : null}
       <aside
         id="simulator-panel"
+        role="dialog"
+        aria-modal={open ? "true" : undefined}
+        aria-label="연간 입찰 시뮬레이터"
         aria-hidden={!open}
         className={[
-          "fixed right-0 top-[31px] z-40 h-[calc(100%-31px)] w-[380px] max-w-[92vw] overflow-y-auto border-l border-[rgba(120,145,180,0.25)] bg-[rgba(8,12,19,0.98)] p-3 shadow-[0_0_60px_rgba(0,0,0,0.6)] transition-transform duration-200",
+          "fixed right-0 top-[31px] z-40 h-[calc(100%-31px)] w-full overflow-y-auto overscroll-contain border-l border-[rgba(120,145,180,0.25)] bg-[#0a1018] p-3 shadow-[0_0_60px_rgba(0,0,0,0.6)] transition-transform duration-200 sm:w-[400px]",
           open ? "translate-x-0" : "translate-x-full",
         ].join(" ")}
       >
         <div className="flex items-center justify-between">
           <h2 className="text-[13px] font-bold text-[#e6eefb]">연간 입찰 시뮬레이터</h2>
-          <button type="button" className="btn !h-6 !px-2 !text-[10.5px]" onClick={onToggle}>
+          <button type="button" className="btn !h-9 !px-3 !text-[11.5px] sm:!h-6 sm:!px-2 sm:!text-[10.5px]" onClick={onToggle}>
             닫기
           </button>
         </div>
@@ -91,7 +117,7 @@ export function SimulatorPanel({
                     onDefaultsChange({ ...defaults, [option.key]: value });
                   }}
                   aria-label={`${option.label} 기본 수주 확률`}
-                  className="field mt-0.5 !h-6 !text-[11px] text-right tnum"
+                  className="field mt-0.5 !h-9 !text-[11.5px] text-right tnum sm:!h-6 sm:!text-[11px]"
                 />
               </label>
             ))}
@@ -102,20 +128,24 @@ export function SimulatorPanel({
           <span className="section-label">후보 6건</span>
           <ul className="mt-1 space-y-0.5">
             {candidates.map((candidate) => (
-              <li key={candidate.rfpId} className="flex items-center gap-1.5 text-[11px]">
+              <li key={candidate.rfpId} className="flex min-h-[36px] items-center gap-1.5 text-[11px]">
                 <input
                   type="checkbox"
                   checked={candidate.included}
                   onChange={() => onToggleCandidate(candidate.rfpId)}
                   aria-label={`${candidate.rfpId} 후보 포함`}
-                  className="h-3 w-3 accent-[#4f9cff]"
+                  className="h-[18px] w-[18px] shrink-0 accent-[#4f9cff] sm:h-3 sm:w-3"
                 />
                 <span className="font-mono text-[10px] text-[#7f93ad]">{candidate.rfpId}</span>
                 <span className="text-[#a9bad0]">
                   {candidate.verdict === "GO" ? "Go" : candidate.verdict === "CONDITIONAL" ? "조건부" : "No-Go"}
                 </span>
                 <span className="ml-auto text-[10px] text-[#71839a] tnum">
-                  {candidate.approved ? "확정" : `${candidate.probability}%`}
+                  {candidate.approved
+                    ? candidate.included
+                      ? "확정"
+                      : "확정(제외)"
+                    : `${candidate.probability}%`}
                 </span>
               </li>
             ))}

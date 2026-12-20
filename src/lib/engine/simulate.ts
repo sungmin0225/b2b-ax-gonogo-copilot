@@ -1,7 +1,8 @@
 /**
  * 이 파일이 하는 일
  * 8장 연간 시뮬레이터 계산입니다. 후보 포함 여부와 판정별 수주 확률로 확정 매출, 가중 파이프라인,
- * 목표 대비 달성률, 팀원별 월 부하, 조합 추천을 계산합니다. 승인 건은 가중에서 빠져 확정으로 이동합니다.
+ * 목표 대비 달성률, 팀원별 월 부하, 조합 추천을 계산합니다. 승인 건은 가중에서 빠져 확정으로 이동하며,
+ * 승인 건이라도 후보 포함을 해제하면 확정 매출과 부하 계산에서 함께 빠집니다.
  * 필요한 환경변수: 없음
  */
 
@@ -92,7 +93,7 @@ function recommendedCombos(candidates: SimulationCandidate[], ctx: SimulateConte
 
 export function simulate(input: SimulationInput, ctx: SimulateContext): SimulationResult {
   const included = input.candidates.filter((c) => c.included);
-  const approved = input.candidates.filter((c) => c.approved);
+  const approved = input.candidates.filter((c) => c.approved && c.included);
 
   const approvedBudget = approved.reduce((sum, c) => {
     const a = ctx.analyses[c.rfpId];

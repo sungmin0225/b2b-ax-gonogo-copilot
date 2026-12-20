@@ -269,6 +269,48 @@ body {
   color: #8fa0b6;
 }
 
+/* 모바일 가독성과 터치 영역 보강: 작은 캡션 글씨를 키우고 버튼·입력 상자를 40px 이상으로 */
+/* 글자 크기 보정은 Tailwind 유틸리티(!text-[10px] 등)를 이기도록 같은 utilities 레이어에 둔다. */
+@layer utilities {
+  @media (max-width: 639px) {
+    [class*="text-[9px]"],
+    [class*="text-[9.5px]"],
+    [class*="text-[10px]"],
+    [class*="text-[10.5px]"] {
+      font-size: 11.5px !important;
+    }
+
+    [class*="text-[11px]"] {
+      font-size: 12px !important;
+    }
+  }
+}
+
+@media (max-width: 639px) {
+  .section-label {
+    font-size: 11px;
+  }
+
+  .btn {
+    height: auto;
+    min-height: 40px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .field {
+    height: auto;
+    min-height: 40px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .chip {
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+}
+
 .prose-doc {
   font-size: 12.5px;
   line-height: 1.75;

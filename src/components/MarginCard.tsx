@@ -53,7 +53,7 @@ export function MarginCard({
             onClick={() => onBidRate(rate)}
             aria-pressed={bidRate === rate}
             className={[
-              "rounded-md px-2 py-0.5 text-[11px] font-semibold tnum transition",
+              "rounded-md px-2.5 py-0.5 text-[11px] font-semibold tnum transition min-h-[36px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:px-2",
               bidRate === rate
                 ? "bg-[rgba(79,156,255,0.24)] text-[#c6e2ff] ring-1 ring-[rgba(79,156,255,0.55)]"
                 : "bg-[rgba(29,41,60,0.6)] text-[#8fa1b8] hover:text-[#c9d8ea]",

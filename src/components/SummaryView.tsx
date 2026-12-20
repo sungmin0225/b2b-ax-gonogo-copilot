@@ -3,7 +3,8 @@
 /**
  * 이 파일이 하는 일
  * 의사결정 요약 뷰입니다. 판정 배너, 4대 KPI 카드(투찰가와 마진, 리소스 병목, 통과 조건, 연간 목표 기여도),
- * 5축 적합도 가로 막대, 필수 확인 질문 TOP 3를 스크롤 없이 한 화면에 배치합니다. 투찰률 토글과
+ * 5축 적합도 가로 막대, 필수 확인 질문 TOP 3를 데스크톱(lg 이상)에서는 스크롤 없이 한 화면에 배치하고,
+ * 모바일에서는 KPI 카드를 2열로 묶습니다. 투찰률 토글과
  * 제안 뼈대 요약 보기/복사, 실무 디테일 전환 버튼을 여기에서 제공합니다.
  * 필요한 환경변수: 없음
  */
@@ -57,25 +58,27 @@ function firstSentence(body: string): string {
 
 function BidRateToggle({ bidRate, onBidRate }: { bidRate: number; onBidRate: (rate: number) => void }) {
   return (
-    <div className="mt-1.5 flex items-center gap-1">
-      <span className="text-[10px] text-[#7f8fa6]">투찰률</span>
-      {[100, 95, 90].map((rate) => (
-        <button
-          key={rate}
-          type="button"
-          onClick={() => onBidRate(rate)}
-          aria-pressed={bidRate === rate}
-          aria-label={`투찰률 ${rate}% 적용`}
-          className={[
-            "rounded px-1.5 py-[1px] text-[10.5px] font-semibold tnum transition",
-            bidRate === rate
-              ? "bg-[rgba(79,156,255,0.24)] text-[#c6e2ff] ring-1 ring-[rgba(79,156,255,0.55)]"
-              : "bg-[rgba(29,41,60,0.6)] text-[#8fa1b8] hover:text-[#c9d8ea]",
-          ].join(" ")}
-        >
-          {rate}%
-        </button>
-      ))}
+    <div className="mt-1.5 sm:flex sm:items-center sm:gap-1">
+      <span className="block text-[10px] text-[#7f8fa6] sm:mr-1 sm:inline">투찰률</span>
+      <div className="mt-1 flex items-center gap-1 sm:mt-0">
+        {[100, 95, 90].map((rate) => (
+          <button
+            key={rate}
+            type="button"
+            onClick={() => onBidRate(rate)}
+            aria-pressed={bidRate === rate}
+            aria-label={`투찰률 ${rate}% 적용`}
+            className={[
+              "min-h-[36px] min-w-[44px] rounded px-2.5 py-[1px] text-[10.5px] font-semibold tnum transition sm:min-h-0 sm:min-w-0 sm:px-1.5",
+              bidRate === rate
+                ? "bg-[rgba(79,156,255,0.24)] text-[#c6e2ff] ring-1 ring-[rgba(79,156,255,0.55)]"
+                : "bg-[rgba(29,41,60,0.6)] text-[#8fa1b8] hover:text-[#c9d8ea]",
+            ].join(" ")}
+          >
+            {rate}%
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -92,7 +95,7 @@ function KpiCard({
   return (
     <div
       data-testid={`kpi-${kpi.key}`}
-      className={`card-flat flex min-w-0 flex-col border-l-2 px-3 py-2.5 ${TONE_BORDER[kpi.tone]}`}
+      className={`card-flat flex min-w-0 flex-col border-l-2 px-2.5 py-2.5 sm:px-3 ${TONE_BORDER[kpi.tone]}`}
     >
       <p className="text-[10.5px] font-semibold tracking-wide text-[#8fa1b8]">{kpi.label}</p>
       <p className={`mt-1 text-[18px] font-bold leading-tight tnum ${TONE_TEXT[kpi.tone]}`}>{kpi.value}</p>
@@ -155,7 +158,7 @@ export function SummaryView({
               aria-pressed={selected}
               aria-label={`${sample.id} ${VERDICT_KO[sample.label]} ${sample.final}점`}
               className={[
-                "flex items-center gap-1.5 rounded-lg px-2 py-[3px] text-[11px] transition",
+                "flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-[3px] text-[11px] transition sm:min-h-0 sm:px-2",
                 selected
                   ? "bg-[rgba(79,156,255,0.16)] ring-1 ring-[rgba(79,156,255,0.55)]"
                   : "bg-[rgba(15,23,36,0.7)] ring-1 ring-[rgba(120,145,180,0.18)] hover:ring-[rgba(79,156,255,0.45)]",
@@ -199,7 +202,7 @@ export function SummaryView({
         ) : null}
       </section>
 
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         {summary.kpis.map((kpi) => (
           <KpiCard key={kpi.key} kpi={kpi} bidRate={bidRate} onBidRate={onBidRate} />
         ))}

@@ -149,7 +149,7 @@ function DecisionPanel({
             onClick={() => setAction(option.key)}
             aria-pressed={action === option.key}
             className={[
-              "flex-1 rounded-md px-2 py-1 text-[11px] font-semibold transition",
+              "flex-1 rounded-md px-2 py-1 text-[11px] font-semibold transition min-h-[40px] sm:min-h-0",
               action === option.key
                 ? "bg-[rgba(79,156,255,0.22)] text-[#c6e2ff] ring-1 ring-[rgba(79,156,255,0.55)]"
                 : "bg-[rgba(29,41,60,0.6)] text-[#8fa1b8]",

@@ -437,6 +437,23 @@ describe("변형과 시뮬레이터 (U42~U44)", () => {
     expect(result.recommendations[0].combo).toEqual(["R-02"]);
     expect(result.recommendations[1].combo).toEqual(["R-01", "R-05"]);
   });
+
+  it("U45 승인 건의 후보 포함을 해제하면 확정 매출과 부하 계산에서 빠진다", () => {
+    const analyses = analyzeAllSamples();
+    const base = defaultCandidates(analyses, PROBABILITY_DEFAULTS);
+    const approved = {
+      ...base,
+      candidates: base.candidates.map((c) => (c.rfpId === "R-01" ? { ...c, approved: true } : c)),
+    };
+    const excluded = {
+      ...approved,
+      candidates: approved.candidates.map((c) => (c.rfpId === "R-01" ? { ...c, included: false } : c)),
+    };
+    const ctx = { analyses, staff, confirmed: confirmedProjects };
+    expect(simulate(approved, ctx).confirmedRevenue).toBeCloseTo(12.8, 2);
+    expect(simulate(excluded, ctx).confirmedRevenue).toBeCloseTo(9.6, 2);
+    expect(simulate(excluded, ctx).weightedPipeline).toBeCloseTo(simulate(approved, ctx).weightedPipeline, 5);
+  });
 });
 
 describe("정답 표와의 합계 비교", () => {

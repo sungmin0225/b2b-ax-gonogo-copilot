@@ -300,7 +300,7 @@ export function CopilotApp() {
                 data-testid={`view-tab-${mode}`}
                 onClick={() => setView(nextView(view, mode))}
                 className={[
-                  "flex items-center gap-1.5 rounded-md px-2.5 py-[5px] text-[12px] font-bold transition",
+                  "flex min-h-[40px] items-center gap-1.5 rounded-md px-2.5 py-[5px] text-[12px] font-bold transition sm:min-h-0",
                   view === mode
                     ? "bg-[rgba(79,156,255,0.24)] text-[#d8ecff] ring-1 ring-[rgba(79,156,255,0.55)]"
                     : "text-[#8b9bb1] hover:bg-[rgba(45,62,88,0.55)] hover:text-[#d3dfee]",

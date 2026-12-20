@@ -37,7 +37,7 @@ export function StepHeader({
               disabled={!reachable}
               aria-current={current ? "step" : undefined}
               className={[
-                "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold transition",
+                "flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold transition sm:min-h-0 sm:py-1",
                 current
                   ? "bg-[rgba(79,156,255,0.18)] text-[#bfe0ff] ring-1 ring-[rgba(79,156,255,0.55)]"
                   : done
