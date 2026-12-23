@@ -792,9 +792,14 @@ export async function runAgentLoop(options: RunLoopOptions): Promise<AgentRunRes
     if (halted) break;
   }
 
+  const completionSatisfied =
+    ctx.calledTools.has("run_gonogo_rule_engine") &&
+    auditCount >= 1 &&
+    (ctx.state.lastAudit?.verdict === "complete" || auditCount >= 2);
+
   if (!halted && finalPayload === null && finalRawText === "") {
     // 스텝 상한 도달 또는 완료 조건 미충족 상태: 도구를 끈 강제 마무리 호출 1회
-    if (status !== "duplicate_halt") status = "max_steps_reached";
+    if (status !== "duplicate_halt") status = completionSatisfied ? "completed" : "max_steps_reached";
     if (now() - startedAt < budgetMs - 2500) {
       try {
         const forced = await options.caller(messages, specs, { forceFinal: true });
