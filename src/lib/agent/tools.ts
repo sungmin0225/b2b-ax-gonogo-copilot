@@ -696,12 +696,15 @@ function execAudit(ctx: ToolContext, args: Record<string, unknown>): ToolExecuti
       };
     }
     const hasWeakWord = WEAK_PATTERN.test(text);
-    if (hasWeakWord && realSources.every((source) => source === "fetch_rfp_source")) {
+    const hasReinforcement = realSources.some(
+      (source) => source === "search_past_projects" || source === "simulate_margin_and_load",
+    );
+    if (hasWeakWord && !hasReinforcement) {
       return {
         key: item.key,
         label: item.label,
         state: "weak",
-        reason: "원문에 조건이 명시되지 않았는데 다른 도구로 보강한 근거가 없습니다.",
+        reason: "원문에 조건이 명시되지 않았는데 다른 도구(과거 실적 검색, 마진과 부하 시뮬레이션)로 보강한 근거가 없습니다.",
       };
     }
     return { key: item.key, label: item.label, state: "covered", ...(hasWeakWord ? { caveat: "원문에 확정되지 않아 고객 확인 질문이 필요합니다." } : {}) };

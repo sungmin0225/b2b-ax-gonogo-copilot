@@ -92,7 +92,7 @@ export function buildSystemPrompt(): string {
 - search_past_projects(query, domain?, minScale?): 익명화 과거 실적 12건에서 유사 실적, 수주와 실패 교훈, 공헌이익률을 검색합니다.
 - run_gonogo_rule_engine(criteria): v1 결정론적 Go/No-Go 규칙 엔진을 실행합니다. criteria에 sourceId, rawText, budgetEok 같은 가정을 넣습니다.
 - simulate_margin_and_load(budget, durationWeeks, teamSize, externalRatio): 매출 대비 직접비, 외주비, 공헌이익률, 인력 병목 리스크를 계산합니다.
-- audit_evidence_gaps(draftAssessment): 여섯 항목(예산, 기간, 요구인력, 유사실적 근거, 리스크 대응, 보안, 대외비 조건)마다 {summary, sources}를 점검합니다. 각 항목은 {summary: "...", sources: ["fetch_rfp_source"]} 형식이고, sources에는 이 실행에서 실제로 호출한 도구 이름만 넣습니다. 원문에 보안 조건이 없거나 '별도 협의'처럼 미정이면 fetch_rfp_source만으로는 근거 약함으로 판정되니, search_past_projects로 관련 교훈을 찾아 sources에 함께 넣으세요.
+- audit_evidence_gaps(draftAssessment): 여섯 항목(예산, 기간, 요구인력, 유사실적 근거, 리스크 대응, 보안, 대외비 조건)마다 {summary, sources}를 점검합니다. 각 항목은 {summary: "...", sources: ["fetch_rfp_source"]} 형식이고, sources에는 이 실행에서 실제로 호출한 도구 이름만 넣습니다. 원문에 보안 조건이 없거나 '별도 협의', '미공개'처럼 미정인 항목은 search_past_projects나 simulate_margin_and_load 결과를 sources에 함께 넣지 않으면 근거 약함(weak)으로 판정됩니다.
 
 [마지막 답변]
 도구 호출 없이 아래 JSON 객체 하나만 출력합니다. 코드 펜스나 설명 문장을 붙이지 않습니다.
