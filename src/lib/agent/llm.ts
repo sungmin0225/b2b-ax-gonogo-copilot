@@ -165,13 +165,25 @@ async function callGroq(
   };
   if (/gpt-oss/i.test(model)) body.reasoning_effort = "low";
 
-  const response = await fetch(GROQ_ENDPOINT, {
+  let response = await fetch(GROQ_ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
   });
-  const raw = await response.text();
+  let raw = await response.text();
+  if (response.status === 400 && raw.includes("tool_use_failed")) {
+    // 도구 호출 인자 JSON이 깨진 생성 오류는 더 낮은 온도로 한 번만 다시 시도합니다.
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    body.temperature = 0.05;
+    response = await fetch(GROQ_ENDPOINT, {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
+    });
+    raw = await response.text();
+  }
   if (!response.ok) {
     throw new Error(`Groq ${response.status}: ${raw.slice(0, 300)}`);
   }
@@ -221,7 +233,12 @@ function toGeminiContents(messages: AgentMessage[]) {
       if (parts.length === 0) {
         if (message.content) parts.push({ text: message.content });
         for (const call of message.toolCalls ?? []) {
-          parts.push({ functionCall: { name: call.name, args: call.args ?? {} } });
+          // 다른 제공자(Groq)가 만든 도구 호출 이력을 Gemini에 넘길 때는 thoughtSignature가 없으므로
+          // Gemini 3가 요구하는 검증을 건너뛰는 공식 placeholder 값을 붙입니다.
+          parts.push({
+            functionCall: { name: call.name, args: call.args ?? {} },
+            thoughtSignature: "skip_thought_signature_validator",
+          });
         }
       }
       if (parts.length === 0) parts.push({ text: " " });
@@ -268,9 +285,10 @@ async function callGemini(
     signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
   };
   let response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, requestInit);
-  if (response.status === 503 || response.status === 429) {
-    // 무료 등급의 일시적 과부하(503)나 속도 제한(429)은 잠깐 쉬었다가 한 번 더 시도합니다.
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+  for (const waitMs of [1200, 3000]) {
+    if (response.status !== 503 && response.status !== 429) break;
+    // 무료 등급의 일시적 과부하(503)나 속도 제한(429)은 잠깐 쉬었다가 다시 시도합니다.
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
     response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, requestInit);
   }
   const raw = await response.text();
