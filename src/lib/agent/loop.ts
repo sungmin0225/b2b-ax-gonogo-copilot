@@ -82,7 +82,7 @@ export function buildSystemPrompt(): string {
 3. 유사 실적과 수주 교훈은 search_past_projects로 찾습니다.
 4. 예상 마진과 인력 부하는 simulate_margin_and_load로 검증합니다. 인자는 run_gonogo_rule_engine의 결과에서 도출하세요: budget은 cost.budgetEok, durationWeeks는 사업 기간 월수 x 4.345 반올림, teamSize는 cost.totalMM을 월수로 나눈 값 반올림(최소 2), externalRatio는 cost.externalCostEok을 budget으로 나눈 값입니다.
 5. 최종 답변 전에 반드시 audit_evidence_gaps를 호출합니다. 결과가 gaps_found이면 missing과 weak 항목을 retryHints대로 다른 도구로 보강한 뒤 audit_evidence_gaps를 다시 호출합니다.
-6. 최대 6스텝입니다. 서로 독립적인 도구 호출은 한 턴에 함께 묶어 호출하세요. 예: 원문을 읽은 다음 턴에서 규칙 엔진, 과거 실적 검색, 마진 시뮬레이션을 한 번에 호출.
+6. 최대 6스텝입니다. 서로 독립적인 도구 호출은 한 턴에 함께 묶어 호출하세요. 예: 원문을 읽은 다음 턴에서 규칙 엔진, 과거 실적 검색, 마진 시뮬레이션을 한 번에 호출. 도구를 호출하는 턴에는 이번 턴에 무엇을 왜 확인하는지 짧은 한국어 한 문장을 함께 적으세요.
 7. 같은 도구를 같은 인자로 반복 호출하지 않습니다. 중복 호출은 서버가 차단합니다.
 8. 외부 전송, 캘린더 등록, 메일 발송 같은 부작용 동작은 절대 하지 않습니다. 브리프는 사람 승인 대기 상태로 끝냅니다.
 9. 도구 관찰에 없는 사실을 지어내지 않습니다. 확인되지 않은 것은 반드시 unverifiedRisks에 고객 질문과 함께 적습니다.

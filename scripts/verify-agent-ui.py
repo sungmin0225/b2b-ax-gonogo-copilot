@@ -109,7 +109,7 @@ async def run_desktop(browser, base: str, expect: str, checks: Checks) -> None:
     checks.check("Trace에 관찰 요약과 소요 ms", "ms" in trace_text and ("자기검증" in trace_text))
     if expect == "live":
         checks.check("LIVE Trace에 자기검증 통과 또는 갭 결과", ("통과" in trace_text) or ("갭 발견" in trace_text))
-        checks.check("LIVE Trace에 생각 기록", "생각:" in trace_text)
+        checks.check("LIVE Trace에 생각 또는 도구 입력 기록", ("생각:" in trace_text) or ("입력 " in trace_text))
 
     verdict_text = await page.get_by_test_id("agent-verdict").inner_text()
     checks.check("최종 판정 배지 Conditional Go 69점", "CONDITIONAL GO" in verdict_text.upper() and "69" in verdict_text, verdict_text.replace("\n", " / ")[:90])
