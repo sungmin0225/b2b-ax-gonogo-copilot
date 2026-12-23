@@ -98,7 +98,7 @@ export async function runAgent(input: AgentRunInput, redactions: number, env: Ll
       const demo = await runDemoAgent(input, {
         runId,
         redactions,
-        fallbackReason: `LLM 호출 실패로 demo_fallback으로 전환했습니다: ${reason.slice(0, 420)}`,
+        fallbackReason: `LLM 호출 실패로 demo_fallback으로 전환했습니다: ${reason.slice(0, 1100)}`,
       });
       return demo;
     }
