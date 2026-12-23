@@ -209,7 +209,7 @@ npm run build      # 타입 검사와 프로덕션 빌드
 화면 검증 스크립트는 두 개입니다.
 
 - `scripts/verify-ui.py`: v1 화면 검증
-- `scripts/verify-agent-ui.py`: 데스크톱 1440x900과 모바일 390x844(2배율)에서 v1 유지, v2 `/agent`의 AG-02 실행, Trace 도구 호출, 판정, 확정 근거, 미확인 리스크, 제안 목차, 마진, 승인 게이트, 복사와 다운로드, v1 vs v2 비교 탭, 가로 넘침, 콘솔 오류를 55개 항목으로 확인하고 `downloads/gonogo-agent-v2-desktop.png`, `downloads/gonogo-agent-v2-mobile.png`를 남깁니다.
+- `scripts/verify-agent-ui.py`: 데스크톱 1440x900과 모바일 390x844(2배율)에서 v1 유지, v2 `/agent`의 AG-02 실행, Trace 도구 호출, 판정, 확정 근거, 미확인 리스크, 제안 목차, 마진, 승인 게이트, 복사와 다운로드, v1 vs v2 비교 탭, 가로 넘침, 콘솔 오류를 58개 항목으로 확인하고 `downloads/gonogo-agent-v2-desktop.png`, `downloads/gonogo-agent-v2-mobile.png`를 남깁니다.
 
 ```bash
 python3 scripts/verify-agent-ui.py --base http://127.0.0.1:3210 --expect demo
