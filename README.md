@@ -125,20 +125,24 @@ curl -s https://b2b-ax-gonogo-copilot.vercel.app/api/agent/run \
 
 공개 URL로 실행할 때는 `{"url":"https://example.com/rfp-notice"}`, 자유 원문은 `{"rawText":"..."}`를 보냅니다.
 
-### LIVE AGENT 실행 Trace 예시 (AG-02, 공공 AI 실증 챌린지)
+### LIVE AGENT 실행 Trace 예시 (AG-02, 공공 AI 실증 챌린지, 실측)
+
+`run_mxzx3oau_mlcgtj` 실행: mode `live`, provider `gemini` (Groq 무료 등급 분당 토큰 한도 도달로 이후 스텝 폴백), status `completed`, 32.1초, 6라운드.
 
 ```text
-mode: live / provider: groq -> gemini (Groq 분당 토큰 한도 도달 시 폴백) / status: completed
- 1. fetch_rfp_source        ok     AG-02 원문 595자 로드 (예산 3.0억, 2026-04 ~ 2026-10)
- 2. run_gonogo_rule_engine  ok     Conditional Go 69점 (규칙 2, 해소 가능 갭 1, 마진 24.87%)
- 3. search_past_projects    ok     유사 실적: PP-09, PP-04, PP-12
- 4. simulate_margin_and_load ok    예상 공헌이익률과 부하 리스크 계산
- 5. audit_evidence_gaps     complete  자기검증 통과: 6/6 항목 근거 확보
- 6. final_answer            final  최종 브리프 JSON 정리: 확정 근거 4건, 미확인 리스크 2건, 목차 5개 섹션
+ 1. fetch_rfp_source          ok          AG-02 원문 595자 로드 (예산 3.0억, 2026-04 ~ 2026-10)
+ 2. run_gonogo_rule_engine    ok          규칙 엔진: Conditional Go 69점 (규칙 2, 해소 가능 갭 1, 차단 0, 마진 24.87%)
+ 3. audit_evidence_gaps       gaps_found  자기검증 갭 발견: 누락 0건, 근거 약함 1건 (보안, 대외비 조건)
+ 4. search_past_projects      ok          [재호출] 유사 실적 3건: PP-04 공공 AI 실증 챌린지 운영, PP-12 공공 AX 전략, PP-09 공공데이터 품질 진단
+ 5. simulate_margin_and_load  ok          [재호출] 예상 공헌이익률 19.33% (매출 3억, 직접비 2.42억), 부하 리스크 낮음 (투입 27.6MM / 표준 16.7MM)
+ 6. audit_evidence_gaps       complete    [재호출] 자기검증 통과: 6/6 항목 근거 확보
+ 7. final_answer              final       규칙 엔진 판정과 도구 관찰 결과로 최종 브리프 조립
 ```
 
-DEMO FALLBACK(키 미설정 환경)에서는 5번에서 `gaps_found`(보안, 대외비 조건)가 나온 뒤
-6번 `search_past_projects` 보강, 7번 `audit_evidence_gaps` 재검증 `complete`, 8번 `final_answer`로 이어집니다.
+- 3번에서 `보안, 대외비 조건`이 `weak`로 나오자 에이전트가 스스로 4, 5번 도구를 다시 호출해 근거를 보강하고 6번에서 재검증을 통과했습니다.
+- 같은 실행의 확정 근거에는 규칙 엔진 판정(Conditional Go 69점, 규칙 2), 예산 3.0억과 기간 2026-04 ~ 2026-10, 공동수급사 미확보와 가점 인증 미보유 감점 4점, 마진 시뮬레이션 19.33%, 유사 실적 PP-04가 도구 출처와 함께 붙습니다.
+- 미리 최종 답변을 내려 하면 완료 검증 게이트(`completion_gate`)가 규칙 엔진과 자기검증 호출을 요구하며 한 번 되돌려 보냅니다. 실제 실행에서도 이 게이트가 두 번째 스텝 뒤에 동작한 흔적이 Trace에 남았습니다.
+- DEMO FALLBACK(키 미설정 환경)에서는 5번에서 `gaps_found`가 나온 뒤 6번 `search_past_projects` 보강, 7번 `audit_evidence_gaps` 재검증 `complete`, 8번 `final_answer`로 이어집니다.
 
 ## v1 화면 모드 두 가지
 
