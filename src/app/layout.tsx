@@ -7,11 +7,12 @@
 
 import type { Metadata } from "next";
 import "./globals.css";
+import { NavTabs } from "@/components/NavTabs";
 
 export const metadata: Metadata = {
-  title: "B2B AX Go/No-Go 판단 코파일럿 | 가상 RFP 6건 공개 데모",
+  title: "B2B AX Go/No-Go 판단 코파일럿과 RFP 수주 에이전트 v2 | 가상 RFP 공개 데모",
   description:
-    "가상 B2B 공고문을 넣으면 요건 구조화, 5축 스코어링, 원가와 마진, 리소스 충돌 검사, 제안 뼈대를 거쳐 Go, Conditional Go, No-Go 판정을 근거와 함께 보여주는 공개 데모입니다.",
+    "가상 B2B 공고문을 넣으면 요건 구조화, 5축 스코어링, 원가와 마진, 리소스 충돌 검사, 제안 뼈대를 거쳐 Go, Conditional Go, No-Go 판정을 근거와 함께 보여주는 공개 데모입니다. v2 수주 에이전트는 도구를 스스로 골라 호출하고 근거를 자기검증합니다.",
   keywords: ["B2B", "AX", "Go/No-Go", "입찰", "마진", "스코어링", "Next.js"],
   authors: [{ name: "sungmin0225" }],
   robots: { index: false, follow: false },
@@ -38,12 +39,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </p>
           </div>
         </div>
+        <NavTabs />
         {children}
         <footer className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-6">
           <div className="border-t border-[rgba(120,145,180,0.16)] pt-4 text-[11.5px] leading-relaxed text-[#7d8da3]">
             <p>
-              이 저장소의 회사, 기관, 계약 금액, 인물은 모두 가상이며 실존 조직과 관계가 없습니다. 판정과
-              마진은 규칙 기반 엔진이 계산하며 LLM은 판정에 쓰지 않습니다.
+              이 저장소의 회사, 기관, 계약 금액, 인물은 모두 가상이며 실존 조직과 관계가 없습니다. v1 코파일럿의 판정과
+              마진은 규칙 기반 엔진이 계산하고, v2 수주 에이전트는 규칙 엔진을 도구로 호출해 판정을 고정한 채
+              탐색과 자기검증만 LLM이 수행합니다.
             </p>
             <p className="mt-1">
               기준일 2026-01-05, 실적 인정 2023-01-01 이후, 금액 단위 억 원, 공수 단위 MM. 입력한 텍스트는
