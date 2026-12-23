@@ -656,6 +656,8 @@ export async function runAgentLoop(options: RunLoopOptions): Promise<AgentRunRes
   let finalRawText = "";
   let enforcedTool: string | undefined;
   let halted = false;
+  let llmFailed = false;
+  let llmTurnsSucceeded = 0;
 
   const pushStep = (step: Omit<AgentTraceStep, "step">): AgentTraceStep => {
     const entry: AgentTraceStep = { step: trace.length + 1, ...step };
@@ -677,14 +679,30 @@ export async function runAgentLoop(options: RunLoopOptions): Promise<AgentRunRes
   };
 
   for (let round = 0; round < maxSteps; round += 1) {
-    if (now() - startedAt > budgetMs - 5000) break;
+    const remaining = budgetMs - (now() - startedAt);
+    if (remaining < 6000) break;
 
     let turn: LlmTurn;
+    const llmStarted = now();
     try {
-      turn = await options.caller(messages, specs, { forceFinal: false });
+      turn = await options.caller(messages, specs, { forceFinal: false, timeoutMs: Math.min(30_000, remaining - 1500) });
+      llmTurnsSucceeded += 1;
     } catch (error) {
-      if (process.env.NODE_ENV !== "test") console.warn("[agent] LLM 호출 실패", error);
-      throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      if (process.env.NODE_ENV !== "test") console.warn("[agent] LLM 호출 실패", message.slice(0, 200));
+      // 첫 호출부터 실패하면 demo_fallback으로 넘기고, 이미 도구 호출이 쌓인 뒤라면 관찰 결과로 마무리합니다.
+      if (llmTurnsSucceeded === 0) throw error;
+      llmFailed = true;
+      pushStep({
+        thought: "",
+        toolName: "llm_error",
+        toolArgs: {},
+        observationSummary: `LLM 호출이 응답 시간 초과나 일시 오류로 중단되었습니다. 지금까지 모은 도구 관찰 결과로 브리프를 마무리합니다.`,
+        durationMs: Math.max(0, now() - llmStarted),
+        status: "error",
+        detail: sanitizeCopy(message).slice(0, 220),
+      });
+      break;
     }
 
     if (turn.toolCalls.length === 0) {
@@ -800,9 +818,10 @@ export async function runAgentLoop(options: RunLoopOptions): Promise<AgentRunRes
   if (!halted && finalPayload === null && finalRawText === "") {
     // 스텝 상한 도달 또는 완료 조건 미충족 상태: 도구를 끈 강제 마무리 호출 1회
     if (status !== "duplicate_halt") status = completionSatisfied ? "completed" : "max_steps_reached";
-    if (now() - startedAt < budgetMs - 2500) {
+    const forceRemaining = budgetMs - (now() - startedAt);
+    if (!llmFailed && forceRemaining > 5000) {
       try {
-        const forced = await options.caller(messages, specs, { forceFinal: true });
+        const forced = await options.caller(messages, specs, { forceFinal: true, timeoutMs: Math.min(30_000, forceRemaining - 1500) });
         finalRawText = forced.text;
         finalPayload = parseFinalPayload(forced.text);
         recordFinal(forced.text, finalPayload, clipThought(forced.text));
@@ -811,7 +830,7 @@ export async function runAgentLoop(options: RunLoopOptions): Promise<AgentRunRes
         recordFinal("", null, "스텝 상한에 도달해 서버가 관찰 결과로 브리프를 정리했습니다.");
       }
     } else {
-      recordFinal("", null, "시간 제한에 가까워져 서버가 관찰 결과로 브리프를 정리했습니다.");
+      recordFinal("", null, "LLM 호출이 중단되거나 시간 제한에 가까워져 서버가 관찰 결과로 브리프를 정리했습니다.");
     }
   }
 

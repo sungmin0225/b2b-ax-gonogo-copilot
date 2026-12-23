@@ -32,5 +32,5 @@ export interface LlmTurn {
 export type LlmCaller = (
   messages: AgentMessage[],
   tools: ToolSpec[],
-  opts: { forceFinal: boolean },
+  opts: { forceFinal: boolean; timeoutMs?: number },
 ) => Promise<LlmTurn>;

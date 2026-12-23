@@ -193,14 +193,14 @@ v1 화면은 환경 변수가 전혀 필요 없습니다. v2 화면은 키가 �
 ## 테스트
 
 ```bash
-npm test           # Vitest 단위 테스트 102건 (v1 61건 + v2 에이전트 41건)
+npm test           # Vitest 단위 테스트 104건 (v1 61건 + v2 에이전트 43건)
 npm run typecheck  # tsc --noEmit
 npm run build      # 타입 검사와 프로덕션 빌드
 ```
 
 - `tests/unit/engine.test.ts`: v1 기획서 U01~U44와 정답표 (46건)
 - `tests/unit/summary.test.ts`: 의사결정 요약 뷰 V01~V15 (15건)
-- `tests/unit/agent.test.ts`: 도구 5종(SSRF 차단 포함), 자기검증 재시도 루프, 완료 검증 게이트, 동일 도구 반복 호출 차단, `maxSteps` 상한, 규칙 엔진 연동, 민감정보 마스킹, 중국계 모델 차단, demo_fallback (41건)
+- `tests/unit/agent.test.ts`: 도구 5종(SSRF 차단 포함), 자기검증 재시도 루프, 완료 검증 게이트, 동일 도구 반복 호출 차단, `maxSteps` 상한, 규칙 엔진 연동, 민감정보 마스킹, 중국계 모델 차단, 중간 LLM 실패 시 관찰 결과 마무리, demo_fallback (43건)
 
 화면 검증 스크립트는 두 개입니다.
 

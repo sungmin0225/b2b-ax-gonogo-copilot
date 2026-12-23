@@ -584,6 +584,40 @@ describe("tool calling 루프: 자기검증 재시도에서 완료까지", () =>
     expect(p).toBeNull();
   });
 
+  it("도구 호출이 쌓인 뒤 LLM 호출이 실패하면 관찰 결과로 마무리한다", async () => {
+    let round = 0;
+    const caller: LlmCaller = async (_messages, _tools, opts) => {
+      round += 1;
+      if (round === 1) return turn("원문을 읽습니다.", [{ name: "fetch_rfp_source", args: { sourceId: "AG-01" } }]);
+      if (round === 2) return turn("규칙 엔진을 호출합니다.", [{ name: "run_gonogo_rule_engine", args: { criteria: { sourceId: "AG-01" } } }]);
+      if (opts.forceFinal) return { text: JSON.stringify(SAMPLE_FINAL), toolCalls: [] };
+      throw new Error("Gemini timeout");
+    };
+    const result = await runAgentLoop({
+      input: { presetId: "AG-01" },
+      caller,
+      provider: "gemini",
+      model: DEFAULT_GEMINI_MODEL,
+      runId: "test_llm_fail",
+    });
+    expect(result.mode).toBe("live");
+    expect(result.trace.some((step) => step.toolName === "llm_error" && step.status === "error")).toBe(true);
+    expect(result.verdict?.label).toBe("GO");
+    expect(result.verdict?.final).toBe(85);
+    expect(result.confirmedEvidence.length).toBeGreaterThan(0);
+    expect(result.proposalOutline.length).toBe(5);
+    expect(["completed", "completed_with_gaps", "max_steps_reached"]).toContain(result.status);
+  });
+
+  it("첫 LLM 호출부터 실패하면 오류를 던져 demo_fallback으로 넘긴다", async () => {
+    const caller: LlmCaller = async () => {
+      throw new Error("Groq 429 | Gemini timeout");
+    };
+    await expect(
+      runAgentLoop({ input: { presetId: "AG-02" }, caller, provider: "groq", model: DEFAULT_GROQ_MODEL, runId: "test_first_fail" }),
+    ).rejects.toThrow("Gemini timeout");
+  });
+
   it("callSignature는 인자 키 순서가 달라도 같은 서명을 만든다", () => {
     expect(callSignature("search_past_projects", { a: 1, b: { y: 2, x: 1 } })).toBe(callSignature("search_past_projects", { b: { x: 1, y: 2 }, a: 1 }));
     expect(callSignature("search_past_projects", { query: "a" })).not.toBe(callSignature("search_past_projects", { query: "b" }));

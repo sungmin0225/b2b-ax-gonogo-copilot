@@ -13,7 +13,7 @@ export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 export const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 
-const LLM_TIMEOUT_MS = 25_000;
+const LLM_TIMEOUT_MS = 30_000;
 
 /** 중국계 모델 이름 패턴입니다. 모델 이름에 하나라도 걸리면 호출하지 않습니다. */
 const BLOCKED_MODEL_PATTERNS: RegExp[] = [
@@ -145,8 +145,9 @@ async function callGroq(
   model: string,
   messages: AgentMessage[],
   tools: ToolSpec[],
-  opts: { forceFinal: boolean },
+  opts: { forceFinal: boolean; timeoutMs?: number },
 ): Promise<{ text: string; toolCalls: ToolCall[]; rawAssistant?: unknown }> {
+  const timeoutMs = opts.timeoutMs ?? LLM_TIMEOUT_MS;
   const body: Record<string, unknown> = {
     model,
     messages: toOpenAiMessages(messages),
@@ -169,7 +170,7 @@ async function callGroq(
     method: "POST",
     headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   let raw = await response.text();
   if (response.status === 400 && raw.includes("tool_use_failed")) {
@@ -180,7 +181,7 @@ async function callGroq(
       method: "POST",
       headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     raw = await response.text();
   }
@@ -258,8 +259,9 @@ async function callGemini(
   model: string,
   messages: AgentMessage[],
   tools: ToolSpec[],
-  opts: { forceFinal: boolean },
+  opts: { forceFinal: boolean; timeoutMs?: number },
 ): Promise<{ text: string; toolCalls: ToolCall[]; rawAssistant?: unknown }> {
+  const timeoutMs = opts.timeoutMs ?? LLM_TIMEOUT_MS;
   const { system, turns } = toGeminiContents(messages);
   const body: Record<string, unknown> = {
     contents: turns,
@@ -278,18 +280,18 @@ async function callGemini(
     ];
     body.toolConfig = { functionCallingConfig: { mode: opts.forceFinal ? "NONE" : "AUTO" } };
   }
-  const requestInit = {
+  const requestInit = () => ({
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY ?? "" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
-  };
-  let response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, requestInit);
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  let response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, requestInit());
   for (const waitMs of [1200, 3000]) {
     if (response.status !== 503 && response.status !== 429) break;
     // 무료 등급의 일시적 과부하(503)나 속도 제한(429)은 잠깐 쉬었다가 다시 시도합니다.
     await new Promise((resolve) => setTimeout(resolve, waitMs));
-    response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, requestInit);
+    response = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, requestInit());
   }
   const raw = await response.text();
   if (!response.ok) {
